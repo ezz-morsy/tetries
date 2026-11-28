@@ -1,5 +1,11 @@
 # Tetris (OpenGL + GLUT)
 
+## Play online (GitHub Pages)
+
+Play directly in your browser at: **https://ezz-morsy.github.io/tetries/**
+
+The browser build compiles the same C++17 game engine (`include/game.hpp`, `src/game.cpp`) to WebAssembly via Emscripten and pairs it with an HTML5 Canvas frontend in `web/`, deployed automatically by `.github/workflows/deploy-pages.yml`.
+
 ## Build and run
 
 On Linux with GCC, OpenGL, GLU, and FreeGLUT development packages installed:
