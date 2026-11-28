@@ -26,6 +26,7 @@ constexpr float NextBoxBottom = 400.0f;
 constexpr float NextBoxTop = 540.0f;
 
 constexpr int AnimationMs = 50;
+constexpr int ClearDurationMs = 400;  // line-break animation + pause
 constexpr int PraiseDurationMs = 1500;
 constexpr int RecordDurationMs = 2000;
 const char* const HighScoreFile = "highscore.txt";
@@ -63,6 +64,8 @@ std::size_t paletteIndex = 0;
 std::string praise;
 int praiseUntil = 0;
 int recordUntil = 0;
+int clearStart = 0;
+bool clearScheduled = false;
 
 int now() { return glutGet(GLUT_ELAPSED_TIME); }
 
@@ -133,6 +136,34 @@ void drawBanner(float y, float height, float alpha) {
     drawRect(BoardLeft, y, BoardPixelWidth, height);
 }
 
+bool rowClearing(int row) {
+    const std::vector<int>& rows = game.clearingRows();
+    return std::find(rows.begin(), rows.end(), row) != rows.end();
+}
+
+// Completed rows flash white, then each block shrinks and fades away.
+void drawClearingRows() {
+    if (!game.isClearing()) return;
+    const float p = std::min(1.0f, (now() - clearStart) / static_cast<float>(ClearDurationMs));
+    const Game::Board& board = game.board();
+    for (int row : game.clearingRows()) {
+        for (int col = 0; col < Game::BoardWidth; ++col) {
+            const Color& c = pieceColor(board[row][col]);
+            const float x = cellX(col), y = cellY(row);
+            if (p < 0.3f) {  // flash
+                const float k = (static_cast<int>(p * 30.0f) % 2 == 0) ? 1.0f : 0.5f;
+                drawBlock(x, y, {c.r + (1 - c.r) * k, c.g + (1 - c.g) * k, c.b + (1 - c.b) * k});
+            } else {  // shatter: shrink toward cell center
+                const float q = (p - 0.3f) / 0.7f;
+                const float scale = 1.0f - q;
+                const float inset = Cell * (1.0f - scale) / 2.0f;
+                glColor4f(1.0f, 1.0f, 1.0f, scale);
+                drawRect(x + inset, y + inset, Cell * scale, Cell * scale);
+            }
+        }
+    }
+}
+
 void drawBoard() {
     glColor3f(0.05f, 0.06f, 0.09f);
     drawRect(BoardLeft, BoardBottom, BoardPixelWidth, BoardPixelHeight);
@@ -152,11 +183,13 @@ void drawBoard() {
     const Game::Board& board = game.board();
     for (int row = 0; row < Game::BoardHeight; ++row) {
         for (int col = 0; col < Game::BoardWidth; ++col) {
-            if (board[row][col] != 0) drawBlock(cellX(col), cellY(row), pieceColor(board[row][col]));
+            if (board[row][col] != 0 && !rowClearing(row)) drawBlock(cellX(col), cellY(row), pieceColor(board[row][col]));
         }
     }
 
-    if (!game.isGameOver()) {
+    drawClearingRows();
+
+    if (!game.isGameOver() && !game.isClearing()) {
         for (const Game::Cell& c : game.pieceCells()) {
             if (c.y >= 0) drawBlock(cellX(c.x), cellY(c.y), pieceColor(game.pieceType()));
         }
@@ -267,6 +300,8 @@ void display() {
 
 // ---------------------------------------------------------------- game flow
 
+void finishClearing(int);
+
 // Reacts to whatever the last game action changed.
 void afterAction(int linesBefore) {
     if (game.lines() != linesBefore && game.lastClearCount() == 4) {
@@ -286,6 +321,12 @@ void afterAction(int linesBefore) {
         saveHighScore();
     }
 
+    if (game.isClearing() && !clearScheduled) {
+        clearScheduled = true;
+        clearStart = now();
+        glutTimerFunc(ClearDurationMs, finishClearing, 0);
+    }
+
     glutPostRedisplay();
 }
 
@@ -297,9 +338,18 @@ void perform(Action action) {
     afterAction(linesBefore);
 }
 
+void finishClearing(int) {
+    clearScheduled = false;
+    if (!game.isClearing()) return;
+    const int linesBefore = game.lines();
+    game.finishClear();
+    afterAction(linesBefore);
+}
+
 void restartGame() {
     saveHighScore();
     game.restart();
+    clearScheduled = false;
     highScoreBeaten = false;
     gameOverHandled = false;
     praiseUntil = 0;
@@ -365,6 +415,7 @@ void special(int key, int, int) {
 
 int main(int argc, char** argv) {
     loadHighScore();
+    game.setDeferredClear(true);
 
     glutInit(&argc, argv);
     glutInitDisplayMode(GLUT_DOUBLE | GLUT_RGB);

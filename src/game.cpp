@@ -120,6 +120,21 @@ void Game::lockPiece() {
         board_[c.y][c.x] = type_;
     }
 
+    if (deferClear_ && !gameOver_) {
+        clearing_.clear();
+        for (int r = 0; r < BoardHeight; ++r) {
+            if (std::all_of(board_[r].begin(), board_[r].end(), [](int v) { return v != 0; }))
+                clearing_.push_back(r);
+        }
+        if (!clearing_.empty()) {
+            lastClear_ = static_cast<int>(clearing_.size());
+            return;  // frontend animates, then calls finishClear()
+        }
+    }
+    applyClear();
+}
+
+void Game::applyClear() {
     lastClear_ = clearLines();
     score_ += LineScores[lastClear_] * (level_ + 1);
     lines_ += lastClear_;
@@ -128,20 +143,34 @@ void Game::lockPiece() {
     if (!gameOver_) spawn();
 }
 
+void Game::setDeferredClear(bool enabled) { deferClear_ = enabled; }
+bool Game::isClearing() const { return !clearing_.empty(); }
+const std::vector<int>& Game::clearingRows() const { return clearing_; }
+
+void Game::finishClear() {
+    if (clearing_.empty()) return;
+    clearing_.clear();
+    applyClear();
+}
+
 void Game::moveLeft() {
+    if (!clearing_.empty()) return;
     if (!gameOver_ && fits(rotation_, x_ - 1, y_)) --x_;
 }
 
 void Game::moveRight() {
+    if (!clearing_.empty()) return;
     if (!gameOver_ && fits(rotation_, x_ + 1, y_)) ++x_;
 }
 
 void Game::rotateClockwise() {
+    if (!clearing_.empty()) return;
     const int next = (rotation_ + 1) % 4;
     if (!gameOver_ && fits(next, x_, y_)) rotation_ = next;
 }
 
 void Game::softDrop() {
+    if (!clearing_.empty()) return;
     if (gameOver_) return;
     if (fits(rotation_, x_, y_ + 1)) {
         ++y_;
@@ -152,6 +181,7 @@ void Game::softDrop() {
 }
 
 void Game::hardDrop() {
+    if (!clearing_.empty()) return;
     if (gameOver_) return;
     int distance = 0;
     while (fits(rotation_, x_, y_ + 1)) {
@@ -163,6 +193,7 @@ void Game::hardDrop() {
 }
 
 void Game::tick() {
+    if (!clearing_.empty()) return;
     if (gameOver_) return;
     if (fits(rotation_, x_, y_ + 1)) {
         ++y_;
@@ -178,6 +209,7 @@ void Game::restart() {
     lines_ = 0;
     lastClear_ = 0;
     gameOver_ = false;
+    clearing_.clear();
     bagIndex_ = PieceTypes;  // fresh bag
     next_ = drawFromBag();
     spawn();

@@ -2,6 +2,7 @@
 
 #include <array>
 #include <random>
+#include <vector>
 
 // Shared contract: the game model owns rules and state; the GLUT frontend reads
 // this state and sends player actions through the methods below.
@@ -42,6 +43,14 @@ public:
     int nextPieceType() const;
     static Cells shapeCells(int type, int rotation);  // offsets within the piece box
 
+    // Line-clear animation support (opt-in). When enabled, a lock that completes
+    // rows pauses the game: the rows stay on the board and are listed by
+    // clearingRows() until the frontend calls finishClear().
+    void setDeferredClear(bool enabled);
+    bool isClearing() const;
+    const std::vector<int>& clearingRows() const;
+    void finishClear();
+
     // Actions
     void moveLeft();
     void moveRight();
@@ -57,6 +66,7 @@ private:
     void spawn();
     void lockPiece();
     int clearLines();
+    void applyClear();
 
     Board board_{};
     int score_ = 0;
@@ -64,6 +74,8 @@ private:
     int lines_ = 0;
     int lastClear_ = 0;
     bool gameOver_ = false;
+    bool deferClear_ = false;
+    std::vector<int> clearing_;
 
     int type_ = 1;
     int rotation_ = 0;
