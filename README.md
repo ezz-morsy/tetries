@@ -9,12 +9,29 @@ make
 ./tetris
 ```
 
-Press Escape to close the window. Use `make clean` to remove generated files.
+Use `make clean` to remove generated files.
 
-## Divide the work
+## Controls
 
-- **Person A — game logic (`include/game.hpp`, `src/game.cpp`):** implement the 10×20 board, tetrominoes, movement and rotation checks, gravity, locking, line clearing, scoring, game over, and restart. Keep the public `Game` interface in `game.hpp` stable; coordinate before changing it.
-- **Person B — frontend (`src/main.cpp`):** draw occupied cells and the active piece, add keyboard controls using the `Game` methods, drive gravity with a GLUT timer, and display score/game-over state.
-- **Together:** integrate small commits on separate branches and verify the game builds and runs after each merge.
+| Key | Action |
+|---|---|
+| ← / → | Move left / right |
+| ↑ | Rotate clockwise |
+| ↓ | Hard drop (instantly drops and locks) |
+| Space | Soft drop (one row, +1 point) |
+| R | Restart |
+| Esc | Quit |
 
-The current source is a buildable window and shared interface scaffold, not a playable game yet.
+## Rules and features
+
+- 10×20 board, 7 tetrominoes drawn from a shuffled 7-bag. The next piece is shown in the **NEXT** box.
+- Simple clockwise rotation (refused when blocked, no wall kicks). Pieces lock as soon as they can't fall further.
+- Scoring: 40 / 100 / 300 / 1200 × (level + 1) for 1–4 lines, +1 per soft-drop row, +2 per hard-drop row.
+- Level goes up every 10 lines. Gravity speeds up from 800 ms down to 100 ms per row.
+- A 4-line clear flashes **BRAVO! / NICE! / AMAZING! / WONDERFUL!**
+- The best score is saved in `highscore.txt` in the working directory. Beating it mid-game flashes **NEW HIGH SCORE!** and switches the block colors to the next theme (Classic → Neon → Pastel → Sunset).
+
+## Code layout
+
+- **Game logic (`include/game.hpp`, `src/game.cpp`):** board, pieces, movement/rotation checks, gravity, locking, line clearing, scoring, levels, game over, and restart. No OpenGL dependencies.
+- **Frontend (`src/main.cpp`):** GLUT rendering in pixel coordinates (24 px cells), keyboard input, gravity timer, messages, and the high-score file.
