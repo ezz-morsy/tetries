@@ -8,22 +8,57 @@
 </head>
 <body>
   <main class="container">
-    <div class="stage">
-      <canvas id="game" width="500" height="600" aria-label="Tetris game board"></canvas>
-      <div id="status" class="status" role="status">Loading WebAssembly...</div>
+    <div class="playfield">
+      <div class="stage">
+        <canvas id="game" width="500" height="600" tabindex="-1" aria-label="Tetris game board"></canvas>
+        <div id="status" class="status" role="status">Loading WebAssembly...</div>
+      </div>
+
+      <div class="controls" aria-label="Touch controls">
+        <button type="button" data-action="left" aria-label="Move left">←</button>
+        <button type="button" data-action="rotate" aria-label="Rotate clockwise">↻</button>
+        <button type="button" data-action="right" aria-label="Move right">→</button>
+        <button type="button" data-action="soft" aria-label="Soft drop">Soft</button>
+        <button type="button" data-action="hard" aria-label="Hard drop">Drop</button>
+        <button type="button" data-action="restart" aria-label="Restart game">Restart</button>
+      </div>
     </div>
 
-    <div class="controls" aria-label="Touch controls">
-      <button type="button" data-action="left" aria-label="Move left">←</button>
-      <button type="button" data-action="rotate" aria-label="Rotate clockwise">↻</button>
-      <button type="button" data-action="right" aria-label="Move right">→</button>
-      <button type="button" data-action="soft" aria-label="Soft drop">Soft</button>
-      <button type="button" data-action="hard" aria-label="Hard drop">Drop</button>
-      <button type="button" data-action="restart" aria-label="Restart game">Restart</button>
-    </div>
+    <section class="survival" aria-labelledby="survival-title">
+      <h1 id="survival-title">Survival rooms</h1>
+      <form id="room-entry">
+        <p>Challenge your friends. The last player standing wins.</p>
+        <label for="room-name">Your name</label>
+        <input id="room-name" maxlength="24" autocomplete="nickname" required />
+        <button type="submit" value="create" class="room-primary" disabled>Create room</button>
+        <div class="room-join">
+          <div>
+            <label for="room-code">Room code</label>
+            <input id="room-code" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false" />
+          </div>
+          <button type="submit" value="join" disabled>Join</button>
+        </div>
+      </form>
+
+      <div id="room-active" hidden>
+        <div class="room-line">
+          <strong id="active-code"></strong>
+          <button type="button" id="room-invite">Copy invite</button>
+        </div>
+        <input type="url" id="room-link" aria-label="Invite link" readonly hidden />
+        <p id="round-status" role="status"></p>
+        <ul id="room-players" aria-label="Players"></ul>
+        <div class="room-line">
+          <button type="button" id="room-start" class="room-primary" hidden>Start round</button>
+          <button type="button" id="room-leave">Leave room</button>
+        </div>
+      </div>
+      <p id="room-message" role="status" hidden></p>
+    </section>
   </main>
 
   <script src="./tetris.js"></script>
+  <script src="./rooms.js"></script>
   <script src="./main.js"></script>
 </body>
 </html>

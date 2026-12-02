@@ -28,7 +28,7 @@ jobs:
       - name: Build WebAssembly and web bundle
         run: |
           mkdir -p dist
-          cp web/index.html web/style.css web/main.js dist/
+          cp web/index.html web/style.css web/main.js web/rooms.js dist/
           em++ -std=c++17 -Wall -Wextra -O2 -Iinclude \
             src/game.cpp web/wasm_bindings.cpp \
             -s MODULARIZE=1 \

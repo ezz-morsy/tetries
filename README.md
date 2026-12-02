@@ -370,7 +370,7 @@ With Emscripten activated (`source emsdk_env.sh`), compile the exact same bundle
 
 ```sh
 mkdir -p dist
-cp web/index.html web/style.css web/main.js dist/
+cp web/index.html web/style.css web/main.js web/rooms.js dist/
 em++ -std=c++17 -Wall -Wextra -O2 -Iinclude \
   src/game.cpp web/wasm_bindings.cpp \
   -s MODULARIZE=1 \
@@ -381,6 +381,21 @@ python3 -m http.server -d dist 8000
 ```
 
 Then open `http://localhost:8000` in your browser.
+
+### 4. Survival Rooms
+
+Create a room, send the invite link to friends, and start when at least two players have joined. Everyone gets the same piece sequence. The last player still in the round wins, and the host can start a rematch.
+
+For local multiplayer, build `dist/` using the WebAssembly steps above, then run `node server.mjs` with Node.js 22 or newer. Open `http://localhost:3000` in two independent browser windows to try a round. You can also build and run the complete service with Docker:
+
+```sh
+docker build -t tetries-survival .
+docker run --rm -p 8080:8080 tetries-survival
+```
+
+To publish the multiplayer version, push the source to a repository that Render can access and connect that repository as a [Render Blueprint](https://render.com/docs/infrastructure-as-code). The included `render.yaml` creates a single Docker web service. Share the HTTPS `onrender.com` URL that Render assigns. The service hosts both the game and the room API, and GitHub Pages serves the solo game.
+
+Rooms live in the server's memory and expire when the service restarts. Keep the service on one instance so all players in a room reach the same process.
 
 ---
 
@@ -479,7 +494,8 @@ tetries/
 
 | Name | Role |
 |---|---|
-| **ezz-morsy** | Creator & Developer — C++17 Engine, OpenGL/GLUT Frontend, WebAssembly Port & CI/CD |
+| **ezz-morsy** | Creator & Developer — C++17 Engine and OpenGL/GLUT Desktop Frontend |
+| **OMAR HOSSAM** | WebAssembly Port, Browser Frontend, and CI/CD |
 
 ---
 

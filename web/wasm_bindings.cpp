@@ -12,6 +12,7 @@ Game game;
 }  // namespace
 
 EXPORT void game_restart() { game.restart(); }
+EXPORT void game_restart_seeded(std::uint32_t seed) { game.restart(seed); }
 EXPORT void game_move_left() { game.moveLeft(); }
 EXPORT void game_move_right() { game.moveRight(); }
 EXPORT void game_rotate_cw() { game.rotateClockwise(); }

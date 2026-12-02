@@ -59,6 +59,10 @@
   let praiseUntil = 0;
   let recordUntil = 0;
   let gravityTimerId = null;
+  let nextGravityAt = 0;
+  let inRoom = false;
+  let canPlay = true;
+  const restartButton = document.querySelector('[data-action="restart"]');
 
   function rgb(color, scale = 1) {
     const r = Math.round(color[0] * scale * 255);
@@ -239,7 +243,7 @@
       "Up: rotate",
       "Down: hard drop",
       "Space: soft drop",
-      "R: restart",
+      inRoom ? "Survival round" : "R: restart",
     ];
     for (const line of legend) {
       ctx.fillText(line, PANEL_LEFT, cy);
@@ -289,7 +293,7 @@
 
       ctx.fillStyle = "rgb(179, 194, 219)";
       ctx.font = "14px monospace";
-      ctx.fillText("Press R to restart", BOARD_CENTER_X, 330);
+      ctx.fillText(inRoom ? "Round ended for you" : "Press R to restart", BOARD_CENTER_X, 330);
     }
   }
 
@@ -318,13 +322,14 @@
     if (mod._game_is_game_over() && !gameOverHandled) {
       gameOverHandled = true;
       saveHighScore();
+      if (inRoom) window.survival.finish();
     }
 
     render();
   }
 
   function perform(fn) {
-    if (!mod || mod._game_is_game_over()) return;
+    if (!mod || !canPlay || mod._game_is_game_over()) return;
     const linesBefore = mod._game_lines();
     fn();
     afterAction(linesBefore);
@@ -334,22 +339,29 @@
     if (gravityTimerId !== null) {
       window.clearTimeout(gravityTimerId);
     }
-    if (!mod) return;
-    const interval = mod._game_gravity_interval_ms();
+    if (!mod || !canPlay || mod._game_is_game_over()) return;
+    if (nextGravityAt === 0) nextGravityAt = performance.now() + mod._game_gravity_interval_ms();
     gravityTimerId = window.setTimeout(() => {
-      perform(() => mod._game_tick());
+      const now = performance.now();
+      while (now >= nextGravityAt && canPlay && !mod._game_is_game_over()) {
+        perform(() => mod._game_tick());
+        const interval = mod._game_gravity_interval_ms();
+        nextGravityAt = inRoom ? nextGravityAt + interval : now + interval;
+      }
       scheduleGravity();
-    }, interval);
+    }, Math.max(0, nextGravityAt - performance.now()));
   }
 
-  function restartGame() {
+  function restartGame(seed, elapsedMs = 0) {
     if (!mod) return;
     saveHighScore();
-    mod._game_restart();
+    if (seed === undefined) mod._game_restart();
+    else mod._game_restart_seeded(seed);
     highScoreBeaten = false;
     gameOverHandled = false;
     praiseUntil = 0;
     recordUntil = 0;
+    nextGravityAt = seed === undefined ? 0 : performance.now() + mod._game_gravity_interval_ms() - elapsedMs;
     scheduleGravity();
     render();
   }
@@ -372,7 +384,7 @@
         perform(() => mod._game_hard_drop());
         break;
       case "restart":
-        restartGame();
+        if (!inRoom) restartGame();
         break;
       default:
         break;
@@ -381,6 +393,8 @@
 
   function bindInputs() {
     window.addEventListener("keydown", (e) => {
+      if (e.defaultPrevented || e.target.closest?.("input, textarea, select, [contenteditable]")) return;
+      if (e.code === "Space" && e.target.closest?.("button, a")) return;
       switch (e.code) {
         case "ArrowLeft":
           e.preventDefault();
@@ -442,6 +456,27 @@
       mod = await createTetrisModule();
       statusEl.classList.add("hidden");
       bindInputs();
+      window.survival.ready({
+        start(seed, elapsedMs) {
+          inRoom = true;
+          canPlay = true;
+          restartButton.disabled = true;
+          restartGame(seed, elapsedMs);
+          canvas.focus({ preventScroll: true });
+        },
+        stop() {
+          inRoom = true;
+          canPlay = false;
+          restartButton.disabled = true;
+          window.clearTimeout(gravityTimerId);
+        },
+        solo() {
+          inRoom = false;
+          canPlay = true;
+          restartButton.disabled = false;
+          restartGame();
+        },
+      });
       scheduleGravity();
       window.requestAnimationFrame(animationLoop);
     } catch (err) {

@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: tetries-survival
+    runtime: docker
+    plan: free
+    numInstances: 1
+    healthCheckPath: /

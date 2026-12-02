@@ -202,6 +202,11 @@ void Game::tick() {
     }
 }
 
+void Game::restart(std::uint32_t seed) {
+    rng_.seed(seed);
+    restart();
+}
+
 void Game::restart() {
     board_ = {};
     score_ = 0;

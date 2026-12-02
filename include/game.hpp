@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <cstdint>
 #include <random>
 #include <vector>
 
@@ -59,6 +60,7 @@ public:
     void hardDrop();
     void tick();
     void restart();
+    void restart(std::uint32_t seed);
 
 private:
     bool fits(int rotation, int x, int y) const;
